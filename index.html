@@ -61,8 +61,12 @@ body {
 img, svg { display: block; }
 h1, h2, h3 { font-family: var(--font-display); line-height: 1.12; letter-spacing: -.02em; }
 .container { width: min(1180px, 100% - 48px); margin-inline: auto; }
-section[id] { scroll-margin-top: 84px; }
-:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 6px; }
+/* Compensa o header sticky (72px + borda) em âncoras e na rolagem por foco (WCAG 2.4.11) */
+html { scroll-padding-top: 84px; }
+:focus-visible { outline: 3px solid var(--orange-600); outline-offset: 3px; border-radius: 6px; }
+/* Fundo escuro (#170826 + brilhos): laranja claro mantém ≥ 3:1 no anel de foco */
+.contact :focus-visible, footer :focus-visible { outline-color: var(--orange); }
+#conteudo:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .skip-link { position: absolute; left: 16px; top: -100px; z-index: 100; background: var(--purple); color: #fff; padding: 10px 18px; border-radius: 999px; font-weight: 700; text-decoration: none; }
 .skip-link:focus { top: 16px; }
@@ -85,6 +89,13 @@ section[id] { scroll-margin-top: 84px; }
 .btn-light { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.4); }
 .btn-light:hover { box-shadow: inset 0 0 0 1.5px #fff; background: rgba(255,255,255,.06); }
 .btn-sm { padding: 11px 20px; font-size: .9rem; }
+/* Sombra colorida sob o anel de foco reduziria o contraste (WCAG 1.4.11) */
+.btn-primary:focus-visible, .btn-orange:focus-visible { box-shadow: none; }
+/* Halo da cor do papel cobre a sombra do botão vizinho (CTAs empilhados no mobile) */
+@media (max-width: 520px) {
+  .btn-ghost:focus-visible { box-shadow: inset 0 0 0 1.5px var(--line), 0 0 0 9px var(--paper); }
+  .btn-ghost:focus-visible:hover { box-shadow: inset 0 0 0 1.5px var(--purple), 0 0 0 9px var(--paper); }
+}
 
 /* ===== Header ===== */
 header {
@@ -161,10 +172,27 @@ header.scrolled { border-bottom-color: var(--line); background: rgba(251,249,246
 .demo-flow { transition: opacity .35s ease; }
 .demo.leaving .demo-flow { opacity: 0; }
 .demo.replay .demo-step, .demo.replay .bars i { animation: none; }
-.bubble .q { display: block; min-height: 3.2em; }.demo-bar { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 16px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.bubble .q { display: block; min-height: 3.2em; }
+/* Controle de pausa das animações (WCAG 2.2.2) — fora do .demo (role=img) */
+.demo-wrap { position: relative; }
+.motion-toggle {
+  position: absolute; right: 0; top: calc(100% + 32px);
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 4px 12px 4px 10px;
+  font: 700 .75rem/1 var(--font-body); color: var(--muted); white-space: nowrap; cursor: pointer;
+  background: #fff; border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line);
+}
+.motion-toggle:hover { color: var(--purple); box-shadow: inset 0 0 0 1px var(--purple); }
+.motion-toggle[aria-pressed="true"] { color: var(--purple); background: var(--purple-50); box-shadow: inset 0 0 0 1px #e3d1f0; }
+.motion-toggle svg { width: 12px; height: 12px; flex: none; }
+.motion-toggle .i-play, .motion-toggle[aria-pressed="true"] .i-pause { display: none; }
+.motion-toggle[aria-pressed="true"] .i-play { display: block; }
+.motion-toggle[hidden] { display: none; }
+.anim-paused .eyebrow .dot::after, .anim-paused .live::before, .anim-paused .wave i,
+.anim-paused .kcard.moving, .anim-paused .graph .pulse, .anim-paused .graph .flow { animation-play-state: paused; }
+.demo-bar { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 16px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
 .demo-title { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: .92rem; }
 .demo-title img { height: 18px; width: auto; }
-.live { display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; font-weight: 700; color: #15803d; background: #ecfdf3; padding: 4px 10px; border-radius: 999px; }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: .75rem; font-weight: 700; color: #15803d; background: #ecfdf3; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
 .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #22c55e; animation: blink 1.6s infinite; }
 .demo-step { display: grid; grid-template-columns: 34px 1fr; gap: 14px; position: relative; opacity: 0; transform: translateY(10px); animation: rise .6s cubic-bezier(.2,.7,.2,1) forwards; }
 .demo-step + .demo-step { margin-top: 16px; }
@@ -225,12 +253,13 @@ section.block { padding: 112px 0; }
 .head { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 48px; align-items: end; margin-bottom: 56px; }
 .head h2 { font-size: clamp(2rem, 3.6vw, 3rem); font-weight: 800; }
 .head p { color: var(--muted); font-size: 1.08rem; max-width: 480px; justify-self: end; }
+.head .kicker { color: var(--orange-600); font-size: .76rem; max-width: none; justify-self: auto; }
 
 /* Como funciona */
 .steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; counter-reset: s; }
 .steps li { position: relative; padding: 32px 30px 34px; border-radius: var(--radius); background: #fff; box-shadow: 0 0 0 1px var(--line); }
 .steps li::before {
-  counter-increment: s; content: "0" counter(s);
+  counter-increment: s; content: "0" counter(s); content: "0" counter(s) / "";
   display: block; font: 800 .85rem/1 var(--font-display); color: var(--purple);
   margin-bottom: 44px; letter-spacing: .05em;
 }
@@ -312,9 +341,9 @@ section.block { padding: 112px 0; }
 .flow-list li { display: grid; grid-template-columns: 32px 1fr; gap: 14px; padding-bottom: 18px; color: #e4dbee; }
 .flow-list li span { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font: 700 .85rem/1 var(--font-display); background: rgba(255,255,255,.08); color: var(--orange); }
 .contact dl { display: grid; gap: 2px; margin-top: 4px; }
-.contact dl > div { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: center; padding: 16px 18px; border-radius: 16px; background: rgba(255,255,255,.04); }
+.contact dl > div { position: relative; padding: 16px 18px 16px 72px; border-radius: 16px; background: rgba(255,255,255,.04); }
 .contact dl svg { width: 20px; height: 20px; color: var(--orange); }
-.contact dl .ico { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.07); display: grid; place-items: center; }
+.contact dl .ico { position: absolute; left: 18px; top: calc(50% - 20px); width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.07); display: grid; place-items: center; }
 .contact dt { font-size: .76rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; color: #b9aacb; }
 .contact dd { font-weight: 700; font-size: 1.02rem; }
 .contact dd a { color: #fff; text-decoration: none; background-image: linear-gradient(var(--orange), var(--orange)); background-size: 0 2px; background-position: 0 100%; background-repeat: no-repeat; transition: background-size .25s; }
@@ -333,12 +362,14 @@ footer { background: var(--night); color: #c9bcd8; border-top: 1px solid rgba(25
 /* ===== Reveal on scroll ===== */
 .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1); }
 .js .reveal.in-view { opacity: 1; transform: none; }
+@media print { .js .reveal { opacity: 1 !important; transform: none !important; transition: none !important; } }
 
 /* ===== Responsivo ===== */
 @media (max-width: 1000px) {
   .hero-grid { grid-template-columns: 1fr; gap: 48px; }
   .demo { max-width: 560px; }
   .float-tag { left: auto; right: 16px; }
+  .motion-toggle { right: auto; left: 0; }
   .pillars ul { grid-template-columns: repeat(2, 1fr); }
   .pillars li { padding: 18px 16px; }
   .pillars li:first-child { padding-left: 16px; }
@@ -380,7 +411,8 @@ footer { background: var(--night); color: #c9bcd8; border-top: 1px solid rgba(25
   .kanban { grid-template-columns: repeat(2, 1fr); }
   .kanban .col:nth-child(3) { display: none; }
   .foot-grid { grid-template-columns: 1fr; gap: 28px; }
-  .contact dl > div { padding: 14px; }
+  .contact dl > div { padding: 14px 14px 14px 68px; }
+  .contact dl .ico { left: 14px; }
   .contact dd { font-size: .95rem; overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -438,6 +470,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
 
     <!-- Ilustração do fluxo (decorativa) -->
+    <div class="demo-wrap">
     <div class="demo" role="img" aria-label="Ilustração: um pedido enviado por voz é organizado pela IA e vira um relatório.">
       <div class="demo-bar" aria-hidden="true">
         <span class="demo-title"><img src="logo.webp" width="700" height="278" alt="">Central de demandas</span>
@@ -473,6 +506,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         </div>
       </div>
       <div class="float-tag" aria-hidden="true"><b>✓</b> Do pedido ao resultado</div>
+    </div>
+    <button type="button" class="motion-toggle" aria-pressed="false" hidden><svg class="i-pause" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" rx="1"/><rect x="7" y="1.5" width="3" height="9" rx="1"/></svg><svg class="i-play" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3 1.8v8.4a.6.6 0 0 0 .9.5l6.6-4.2a.6.6 0 0 0 0-1L3.9 1.3a.6.6 0 0 0-.9.5z"/></svg>Pausar animações</button>
     </div>
   </div>
 
@@ -626,16 +661,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       </ol>
       <dl>
         <div>
-          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span>
-          <div><dt>Telefone / WhatsApp</dt><dd><a href="tel:+5531992263444">(31) 99226-3444</a></dd></div>
+          <dt><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span>Telefone / WhatsApp</dt>
+          <dd><a href="tel:+5531992263444">(31) 99226-3444</a></dd>
         </div>
         <div>
-          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span>
-          <div><dt>E-mail</dt><dd><a href="mailto:contato@tresia.com.br">contato@tresia.com.br</a></dd></div>
+          <dt><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span>E-mail</dt>
+          <dd><a href="mailto:contato@tresia.com.br">contato@tresia.com.br</a></dd>
         </div>
         <div>
-          <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
-          <div><dt>Localização</dt><dd><a href="https://www.google.com/maps/search/?api=1&amp;query=Av.+Jo%C3%A3o+Soares+Silva,+29,+Penha,+Itabira,+MG" target="_blank" rel="noopener">Av. João Soares Silva, 29 — Penha, Itabira, MG<span class="sr-only"> (abre em nova aba)</span></a></dd></div>
+          <dt><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>Localização</dt>
+          <dd><a href="https://www.google.com/maps/search/?api=1&amp;query=Av.+Jo%C3%A3o+Soares+Silva,+29,+Penha,+Itabira,+MG" target="_blank" rel="noopener">Av. João Soares Silva, 29 — Penha, Itabira, MG<span class="sr-only"> (abre em nova aba)</span></a></dd>
         </div>
       </dl>
     </div>
@@ -678,6 +713,26 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
 
+  // Skip link: leva o foco para o <main> (tabindex só enquanto focado, para não
+  // desviar o ponto de partida do Tab após cliques em texto)
+  const skip = document.querySelector('.skip-link');
+  const mainEl = document.getElementById('conteudo');
+  if (skip && mainEl) {
+    // Remove o tabindex ao perder o foco ou no primeiro clique dentro do <main>
+    // (sem isso, clicar em texto refocaria o <main> e o Tab voltaria ao topo)
+    const release = () => {
+      mainEl.removeAttribute('tabindex');
+      mainEl.removeEventListener('blur', release);
+      mainEl.removeEventListener('pointerdown', release, true);
+    };
+    skip.addEventListener('click', () => {
+      mainEl.setAttribute('tabindex', '-1');
+      mainEl.addEventListener('blur', release);
+      mainEl.addEventListener('pointerdown', release, true);
+      mainEl.focus({ preventScroll: true });
+    });
+  }
+
   // Mobile menu toggle
   const toggle = document.querySelector('.nav-toggle');
   const menu = document.getElementById('nav-menu');
@@ -688,6 +743,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       toggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
     };
     toggle.addEventListener('click', () => setMenuOpen(!menu.classList.contains('open')));
+    // Fecha o menu quando o foco por teclado sai do header (sem mover o foco)
+    header.addEventListener('focusout', (e) => {
+      if (menu.classList.contains('open') && e.relatedTarget && !header.contains(e.relatedTarget)) setMenuOpen(false);
+    });
     menu.querySelectorAll('a').forEach(link => link.addEventListener('click', () => setMenuOpen(false)));
     document.addEventListener('click', (e) => {
       if (menu.classList.contains('open') && !menu.contains(e.target) && !toggle.contains(e.target)) setMenuOpen(false);
@@ -737,7 +796,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const PURPLE = '100,4,159', ORANGE = '255,124,6';
     const pointer = { x: -1e4, y: -1e4 };
     let W = 0, H = 0, F = { x: 0, y: 0 }, box = null, parts = [];
-    let raf = 0, last = 0, onScreen = true;
+    let raf = 0, last = 0, onScreen = true, paused = false;
 
     const bez = (p, t) => {
       const u = 1 - t;
@@ -829,7 +888,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       raf = requestAnimationFrame(frame);
     }
 
-    const canAnimate = () => !reduce.matches && onScreen && !document.hidden;
+    const canAnimate = () => !paused && !reduce.matches && onScreen && !document.hidden;
     function sync() {
       cancelAnimationFrame(raf); raf = 0; last = 0;
       render();
@@ -872,7 +931,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       note: demo.querySelector('.report small'), bars: demo.querySelectorAll('.bars i')
     };
     const flow = demo.querySelector('.demo-flow');
-    let idx = 0, cycle = 0;
+    let idx = 0, cycle = 0, swap = 0;
     function apply(s) {
       el.q.textContent = s.q; el.t.textContent = s.t;
       el.chips.forEach((c, i) => { c.textContent = s.chips[i]; });
@@ -889,7 +948,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
     function nextScenario() {
       demo.classList.add('leaving');
-      setTimeout(() => {
+      swap = setTimeout(() => {
+        swap = 0;
         idx = (idx + 1) % scenarios.length;
         apply(scenarios[idx]);
         demo.classList.add('replay');
@@ -899,7 +959,31 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
     function syncCycle() {
       clearInterval(cycle); cycle = 0;
-      if (canAnimate()) cycle = setInterval(nextScenario, 7000);
+      if (canAnimate()) { cycle = setInterval(nextScenario, 7000); return; }
+      // Parado: cancela uma troca em andamento e mantém o exemplo atual visível
+      if (swap) { clearTimeout(swap); swap = 0; demo.classList.remove('leaving'); }
+    }
+
+    // Botão "Pausar animações" (WCAG 2.2.2): para o ciclo, o canvas e as animações infinitas
+    const toggleBtn = hero.querySelector('.motion-toggle');
+    // Com movimento reduzido o botão some, mas só depois de perder o foco (evita jogar o foco no <body>)
+    const syncToggle = () => {
+      if (!toggleBtn) return;
+      if (reduce.matches && document.activeElement === toggleBtn) {
+        toggleBtn.addEventListener('blur', syncToggle, { once: true });
+        return;
+      }
+      toggleBtn.hidden = reduce.matches;
+    };
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        paused = !paused;
+        toggleBtn.setAttribute('aria-pressed', String(paused));
+        document.documentElement.classList.toggle('anim-paused', paused);
+        sync();
+      });
+      reduce.addEventListener('change', syncToggle);
+      syncToggle();
     }
 
     let pending = 0;
