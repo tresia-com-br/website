@@ -358,6 +358,8 @@ footer { background: var(--night); color: #c9bcd8; border-top: 1px solid rgba(25
 .foot-about { margin-top: 16px; max-width: 360px; }
 .foot-grid h2 { font: 700 .78rem/1 var(--font-body); color: #fff; text-transform: uppercase; letter-spacing: .14em; margin-bottom: 16px; }
 .foot-grid a:not(.brand), .foot-grid p { display: block; color: #c9bcd8; text-decoration: none; margin-bottom: 8px; }
+/* Alvo de toque confortável (WCAG 2.5.8): ~32px de altura mantendo o ritmo da lista */
+.foot-grid a:not(.brand) { width: fit-content; padding-block: 4px; margin-bottom: 0; }
 .foot-grid a:not(.brand):hover { color: var(--orange); }
 .foot-bottom { border-top: 1px solid rgba(255,255,255,.1); padding-top: 24px; font-size: .85rem; color: #ad9ec0; }
 
@@ -767,7 +769,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const spy = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (!entry.isIntersecting) return;
-        navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id));
+        navLinks.forEach(a => {
+          const on = a.getAttribute('href') === '#' + entry.target.id;
+          a.classList.toggle('active', on);
+          // Expõe a seção atual a leitores de tela, não só pela cor
+          if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+        });
       });
     }, { rootMargin: '-40% 0px -55% 0px' });
     ['topo', 'como-funciona', 'solucoes', 'contato']
